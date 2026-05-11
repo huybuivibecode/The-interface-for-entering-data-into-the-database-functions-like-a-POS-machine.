@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truy Vấn Giao Dịch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0f172a;--surface:#1e293b;--primary:#8b5cf6;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--success:#34d399}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg);color:var(--text);min-height:100vh}
+        nav{padding:.8rem 2rem;background:var(--surface);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+        nav h1{font-size:1.3rem;background:linear-gradient(to right,#a78bfa,#c084fc);-webkit-background-clip:text;color:transparent}
+        .nav-links{display:flex;gap:1.2rem;align-items:center}
+        .nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;padding-bottom:3px;border-bottom:2px solid transparent;transition:.2s}
+        .nav-links a:hover,.nav-links a.active{color:white;border-bottom-color:white}
+        .nav-links .sep{width:1px;height:18px;background:var(--border)}
+        .container{max-width:1200px;margin:2rem auto;padding:0 1rem}
+        .filter-box{background:var(--surface);padding:1.2rem;border-radius:12px;margin-bottom:2rem;border:1px solid var(--border)}
+        .filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.8rem;align-items:end}
+        .filter-grid .form-group{margin:0}
+        label{display:block;margin-bottom:.3rem;font-size:.8rem;color:var(--muted);font-weight:600}
+        input{width:100%;padding:.6rem .8rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;font-size:.9rem}
+        input:focus{border-color:var(--primary)}
+        .btn{background:linear-gradient(135deg,var(--primary),#7c3aed);color:white;border:none;padding:.65rem 1.5rem;border-radius:6px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap;height:38px}
+        .btn:hover{opacity:.9}
+        table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+        th,td{padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+        th{background:rgba(0,0,0,.2);color:var(--muted);font-weight:600;font-size:.85rem}
+        tr:hover{background:rgba(255,255,255,.02)}
+        .text-right{text-align:right}
+        .count-badge{background:rgba(139,92,246,.2);color:#a78bfa;padding:.3rem .8rem;border-radius:20px;font-size:.85rem;margin-left:.5rem}
+    </style>
+</head>
+<body>
+<nav>
+    <h1>🛒 PremiumShop</h1>
+    <div class="nav-links">
+        <a href="/pos/">Bán Hàng</a>
+        <a href="/lich-su/">Lịch Sử</a>
+        <a href="/truy-van/" class="active">Truy Vấn</a>
+        <a href="/thong-ke/">Thống Kê</a>
+        <div class="sep"></div>
+        <a href="/logout/" style="color:#fca5a5">Đăng xuất</a>
+    </div>
+</nav>
+
+<div class="container">
+    <form class="filter-box" method="GET">
+        <div class="filter-grid">
+            <div class="form-group">
+                <label>Mã Hóa Đơn</label>
+                <input type="text" name="HoaDonId" placeholder="VD: 100001">
+            </div>
+            <div class="form-group">
+                <label>SĐT Khách Hàng</label>
+                <input type="text" name="SoDienThoai" placeholder="090...">
+            </div>
+            <div class="form-group">
+                <label>Tên Khách Hàng</label>
+                <input type="text" name="TenKhachHang" placeholder="Tìm theo tên...">
+            </div>
+            <div class="form-group">
+                <label>Từ ngày</label>
+                <input type="date" name="TuNgay">
+            </div>
+            <div class="form-group">
+                <label>Đến ngày</label>
+                <input type="date" name="DenNgay">
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn">🔍 Truy vấn</button>
+            </div>
+        </div>
+    </form>
+
+    <div style="margin-bottom:1rem">
+        <span style="font-weight:600;font-size:1.1rem">Kết quả</span>
+        {% if results %}<span class="count-badge">{{ results|length }} hóa đơn</span>{% endif %}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Mã HĐ</th>
+                <th>Thời gian</th>
+                <th>Khách hàng</th>
+                <th>SĐT</th>
+                <th class="text-right">Tiền hàng</th>
+                <th class="text-right">Giảm giá</th>
+                <th class="text-right">VAT</th>
+                <th class="text-right">Thanh toán</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in results %}
+            <tr>
+                <td><a href="/hoa-don/{{ row.HoaDonId }}/" style="color:var(--primary);text-decoration:none">#{{ row.HoaDonId }}</a></td>
+                <td>{{ row.ThoiGianTao|date:"d/m/Y H:i" }}</td>
+                <td style="font-weight:600">{{ row.TenKhachHang }}</td>
+                <td>{{ row.SoDienThoai }}</td>
+                <td class="text-right">{{ row.TongTienHang|floatformat:0 }} đ</td>
+                <td class="text-right">{{ row.GiamGiaHoaDon|floatformat:0 }} đ</td>
+                <td class="text-right">{{ row.ThueSuatVAT }}%</td>
+                <td class="text-right" style="color:var(--success);font-weight:700">{{ row.TongTien|floatformat:0 }} đ</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">Nhập điều kiện lọc và bấm Truy vấn</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

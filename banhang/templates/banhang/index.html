@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZorinLab | Hệ Thống Quản Lý Bán Hàng</title>
+    <meta name="description" content="ZorinLab - Hệ thống quản lý bán hàng chuyên nghiệp kết nối SQL Server. Bán hàng, tra cứu, thống kê thời gian thực.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a18;
+            --surface: rgba(15, 23, 42, 0.8);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.3);
+            --accent: #38bdf8;
+            --text: #f1f5f9;
+            --muted: #64748b;
+            --border: rgba(148, 163, 184, 0.1);
+            --success: #34d399;
+            --danger: #f87171;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ====== ANIMATED BG ====== */
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                radial-gradient(at 15% 20%, rgba(139,92,246,.12) 0, transparent 50%),
+                radial-gradient(at 85% 25%, rgba(56,189,248,.08) 0, transparent 50%),
+                radial-gradient(at 50% 80%, rgba(139,92,246,.06) 0, transparent 50%);
+        }
+        .bg-grid::after {
+            content: '';
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(148,163,184,.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(148,163,184,.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .page { position: relative; z-index: 1; }
+
+        /* ====== NAV ====== */
+        nav {
+            padding: 1.2rem 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(5, 10, 24, 0.6);
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: .6rem;
+        }
+        .nav-brand .icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; font-weight: 900;
+        }
+        .nav-brand h1 {
+            font-size: 1.4rem; font-weight: 800;
+            background: linear-gradient(135deg, #c4b5fd, #7dd3fc);
+            -webkit-background-clip: text; color: transparent;
+        }
+        .nav-right { display: flex; align-items: center; gap: 1rem; }
+        .nav-right a {
+            color: var(--muted); text-decoration: none; font-weight: 500;
+            font-size: .9rem; transition: color .2s;
+        }
+        .nav-right a:hover { color: var(--text); }
+        .btn-login {
+            background: linear-gradient(135deg, var(--primary), #7c3aed);
+            color: white !important; padding: .55rem 1.4rem; border-radius: 8px;
+            font-weight: 700; font-size: .9rem; transition: all .2s;
+            border: none; text-decoration: none; cursor: pointer;
+        }
+        .btn-login:hover { box-shadow: 0 4px 20px var(--primary-glow); transform: translateY(-1px); }
+        .btn-logout {
+            color: var(--danger) !important; font-weight: 600;
+        }
+        .user-chip {
+            background: rgba(139,92,246,.15); padding: .35rem .9rem;
+            border-radius: 20px; font-size: .85rem; color: #c4b5fd; font-weight: 600;
+        }
+
+        /* ====== HERO ====== */
+        .hero {
+            padding: 7rem 5% 5rem; text-align: center;
+            animation: fadeUp .8s ease-out;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.25);
+            padding: .4rem 1.2rem; border-radius: 20px; font-size: .85rem;
+            color: #c4b5fd; font-weight: 600; margin-bottom: 1.5rem;
+        }
+        .hero h2 {
+            font-size: 3.8rem; font-weight: 900; line-height: 1.15;
+            margin-bottom: 1.2rem;
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 50%, #94a3b8 100%);
+            -webkit-background-clip: text; color: transparent;
+        }
+        .hero h2 span {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; color: transparent;
+        }
+        .hero p {
+            font-size: 1.15rem; color: var(--muted); max-width: 580px;
+            margin: 0 auto 2.5rem; line-height: 1.7;
+        }
+        .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+        .btn-hero {
+            padding: .9rem 2rem; border-radius: 10px; font-weight: 700;
+            font-size: 1.05rem; text-decoration: none; transition: all .25s; border: none; cursor: pointer;
+        }
+        .btn-hero.primary {
+            background: linear-gradient(135deg, var(--primary), #7c3aed);
+            color: white; box-shadow: 0 4px 25px var(--primary-glow);
+        }
+        .btn-hero.primary:hover { transform: translateY(-3px); box-shadow: 0 8px 35px var(--primary-glow); }
+        .btn-hero.outline {
+            background: transparent; color: var(--muted);
+            border: 1px solid var(--border);
+        }
+        .btn-hero.outline:hover { border-color: var(--primary); color: var(--text); }
+
+        /* ====== SECURITY BANNER ====== */
+        .security {
+            max-width: 800px; margin: 0 auto 4rem; padding: 0 5%;
+            animation: fadeUp .8s ease-out .2s both;
+        }
+        .security-card {
+            background: var(--surface); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 14px;
+            padding: 1.5rem 2rem;
+            display: flex; align-items: center; gap: 1.2rem;
+        }
+        .security-icon {
+            width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+            background: rgba(52,211,153,.1); display: flex; align-items: center;
+            justify-content: center; font-size: 1.5rem;
+        }
+        .security-card h4 { font-size: 1rem; margin-bottom: .3rem; color: var(--success); }
+        .security-card p { font-size: .85rem; color: var(--muted); line-height: 1.5; }
+
+        /* ====== FEATURES ====== */
+        .features {
+            max-width: 1100px; margin: 0 auto; padding: 0 5% 5rem;
+            animation: fadeUp .8s ease-out .3s both;
+        }
+        .features-title {
+            text-align: center; font-size: 2rem; font-weight: 800;
+            margin-bottom: .5rem;
+        }
+        .features-sub {
+            text-align: center; color: var(--muted); margin-bottom: 3rem; font-size: 1rem;
+        }
+        .feature-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .feature-card {
+            background: var(--surface); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 14px;
+            padding: 1.8rem; transition: all .3s; position: relative; overflow: hidden;
+        }
+        .feature-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            opacity: 0; transition: opacity .3s;
+        }
+        .feature-card:hover { border-color: rgba(139,92,246,.3); transform: translateY(-4px); }
+        .feature-card:hover::before { opacity: 1; }
+        .f-icon {
+            width: 44px; height: 44px; border-radius: 10px; margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+        }
+        .f-icon.purple { background: rgba(139,92,246,.15); }
+        .f-icon.blue { background: rgba(56,189,248,.15); }
+        .f-icon.green { background: rgba(52,211,153,.15); }
+        .f-icon.amber { background: rgba(251,191,36,.15); }
+        .feature-card h3 { font-size: 1.15rem; margin-bottom: .5rem; font-weight: 700; }
+        .feature-card p { font-size: .9rem; color: var(--muted); line-height: 1.6; margin-bottom: 1rem; }
+        .feature-card .f-link {
+            display: inline-flex; align-items: center; gap: .3rem;
+            color: var(--primary); text-decoration: none; font-weight: 600; font-size: .9rem; transition: .2s;
+        }
+        .feature-card .f-link:hover { gap: .6rem; }
+        .f-link.disabled { color: var(--muted); pointer-events: none; }
+
+        /* ====== PRODUCT SHOWCASE ====== */
+        .showcase {
+            max-width: 1100px; margin: 0 auto; padding: 0 5% 5rem;
+            animation: fadeUp .8s ease-out .4s both;
+        }
+        .showcase-title { font-size: 1.6rem; font-weight: 700; margin-bottom: 1.5rem; }
+        .showcase-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;
+        }
+        .sp-card {
+            background: var(--surface); backdrop-filter: blur(10px);
+            border: 1px solid var(--border); border-radius: 10px;
+            padding: 1.2rem; transition: .2s;
+        }
+        .sp-card:hover { border-color: rgba(139,92,246,.3); }
+        .sp-card h4 { font-size: 1rem; margin-bottom: .5rem; }
+        .sp-badge {
+            font-size: .8rem; padding: .2rem .6rem; border-radius: 12px;
+            display: inline-block;
+        }
+        .sp-badge.ok { background: rgba(52,211,153,.12); color: var(--success); }
+        .sp-badge.low { background: rgba(248,113,113,.12); color: var(--danger); }
+
+        /* ====== FOOTER ====== */
+        footer {
+            padding: 2rem 5%; border-top: 1px solid var(--border);
+            text-align: center; color: var(--muted); font-size: .85rem;
+        }
+        footer span { color: var(--primary); font-weight: 600; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .hero h2 { font-size: 2.2rem; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .security-card { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<div class="page">
+    <!-- ====== NAVBAR ====== -->
+    <nav>
+        <div class="nav-brand">
+            <div class="icon">Z</div>
+            <h1>ZorinLab</h1>
+        </div>
+        <div class="nav-right">
+            {% if user.is_authenticated %}
+                <a href="/pos/">Bán Hàng</a>
+                <a href="/xuat-hoa-don/">Xuất Hóa Đơn</a>
+                <a href="/lich-su/">Lịch Sử</a>
+                <a href="/truy-van/">Truy Vấn</a>
+                <a href="/thong-ke/">Thống Kê</a>
+                <a href="/admin/">Admin</a>
+                <span class="user-chip">👤 {{ user.username }}</span>
+                <a href="/logout/" class="btn-logout">Đăng xuất</a>
+            {% else %}
+                <a href="/login/" class="btn-login">Đăng Nhập</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- ====== HERO ====== -->
+    <section class="hero">
+        <div class="hero-badge">🔒 Bảo mật chống SQL Injection • Kết nối SQL Server thời gian thực</div>
+        <h2>Quản Lý Bán Hàng<br><span>Thông Minh & An Toàn</span></h2>
+        <p>
+            Nền tảng bán hàng chuyên nghiệp sử dụng Stored Procedure & Parameterized Query. 
+            Mọi truy vấn đều được truyền tham số an toàn, ngăn chặn 100% tấn công SQL Injection.
+        </p>
+        <div class="hero-actions">
+            {% if user.is_authenticated %}
+                <a href="/pos/" class="btn-hero primary">Mở Giao Diện Bán Hàng →</a>
+                <a href="/thong-ke/" class="btn-hero outline">Xem Thống Kê</a>
+            {% else %}
+                <a href="/login/" class="btn-hero primary">Đăng Nhập Để Sử Dụng →</a>
+                <a href="#features" class="btn-hero outline">Xem Tính Năng ↓</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- ====== SECURITY BANNER ====== -->
+    <div class="security">
+        <div class="security-card">
+            <div class="security-icon">🛡️</div>
+            <div>
+                <h4>Chống SQL Injection bằng Parameterized Query</h4>
+                <p>
+                    Toàn bộ dữ liệu người dùng nhập (tên, SĐT, giá tiền...) đều được truyền qua tham số <code style="color:#a78bfa">%s</code> 
+                    thay vì nối chuỗi trực tiếp. Django + pyodbc tự động escape mọi ký tự nguy hiểm (<code>'</code>, <code>;</code>, <code>--</code>). 
+                    Kẻ tấn công không thể chèn thêm câu lệnh SQL bất hợp pháp vào hệ thống.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== FEATURES ====== -->
+    <section class="features" id="features">
+        <h2 class="features-title">Tính Năng Hệ Thống</h2>
+        <p class="features-sub">Mỗi tính năng gọi trực tiếp Stored Procedure trong SQL Server</p>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="f-icon purple">🛒</div>
+                <h3>POS Bán Hàng Nhanh</h3>
+                <p>Tìm sản phẩm & khách hàng bằng AJAX (không tải lại trang). Tạo hóa đơn qua <code style="color:#a78bfa">sp_NhapGiaoDich</code>. Trigger tự động trừ tồn kho.</p>
+                {% if user.is_authenticated %}
+                    <a href="/pos/" class="f-link">Mở POS →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+
+            <div class="feature-card">
+                <div class="f-icon blue">🧾</div>
+                <h3>Xuất Hóa Đơn</h3>
+                <p>Truy xuất và tạo hóa đơn từ mã HĐ. Gọi <code style="color:#7dd3fc">sp_TaoHoaDon</code> trích xuất thông tin đầy đủ: KH, NV, chi tiết SP, tổng tiền. Hỗ trợ in trực tiếp.</p>
+                {% if user.is_authenticated %}
+                    <a href="/xuat-hoa-don/" class="f-link">Xuất hóa đơn →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+
+            <div class="feature-card">
+                <div class="f-icon green">📋</div>
+                <h3>Lịch Sử Mua Hàng</h3>
+                <p>Tra cứu lịch sử mua hàng của khách bằng SĐT. Gọi <code style="color:#6ee7b7">sp_LayLichSuMuaHangKhach</code> + hàm <code style="color:#6ee7b7">fn_TinhTongTienHoaDon</code>.</p>
+                {% if user.is_authenticated %}
+                    <a href="/lich-su/" class="f-link">Tra cứu →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+
+            <div class="feature-card">
+                <div class="f-icon purple">🔍</div>
+                <h3>Truy Vấn Giao Dịch</h3>
+                <p>Tìm kiếm đa tiêu chí: Mã HĐ, SĐT, tên KH, khoảng ngày. Gọi <code style="color:#a78bfa">sp_TruyVanGiaoDich</code> với 7 tham số lọc.</p>
+                {% if user.is_authenticated %}
+                    <a href="/truy-van/" class="f-link">Truy vấn →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+
+            <div class="feature-card">
+                <div class="f-icon amber">📊</div>
+                <h3>Thống Kê Bán Hàng</h3>
+                <p>Báo cáo theo số lượng hoặc doanh thu, kèm biểu đồ trực quan. Gọi <code style="color:#fbbf24">sp_ThongKeBanHang</code> với 2 chế độ.</p>
+                {% if user.is_authenticated %}
+                    <a href="/thong-ke/" class="f-link">Xem thống kê →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+
+            <div class="feature-card">
+                <div class="f-icon blue">⚙️</div>
+                <h3>Trang Quản Trị Admin</h3>
+                <p>Quản lý trực tiếp các bảng: Danh mục, Sản phẩm, Khách hàng, Nhân viên, Nhà cung cấp... thông qua giao diện Django Admin.</p>
+                {% if user.is_authenticated %}
+                    <a href="/admin/" class="f-link">Vào Admin →</a>
+                {% else %}
+                    <span class="f-link disabled">🔒 Cần đăng nhập</span>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== SẢN PHẨM ====== -->
+    {% if sanphams %}
+    <section class="showcase">
+        <h2 class="showcase-title">📦 Sản Phẩm Trong Kho ({{ sanphams|length }})</h2>
+        <div class="showcase-grid">
+            {% for sp in sanphams %}
+            <div class="sp-card">
+                <h4>{{ sp.tensanpham }}</h4>
+                {% if sp.giabanhientai %}
+                <div style="color:var(--success);font-weight:700;font-size:1.05rem;margin-bottom:.4rem">{{ sp.giabanhientai|floatformat:0 }} đ</div>
+                {% else %}
+                <div style="color:var(--muted);font-size:.85rem;margin-bottom:.4rem">Chưa có giá</div>
+                {% endif %}
+                <span class="sp-badge {% if sp.tonkho < 10 %}low{% else %}ok{% endif %}">
+                    {% if sp.tonkho < 10 %}⚠️ Kho: {{ sp.tonkho }}{% else %}Kho: {{ sp.tonkho }}{% endif %} {{ sp.donvitinh }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- ====== FOOTER ====== -->
+    <footer>
+        <span>ZorinLab</span> — Hệ thống Quản lý Bán hàng • Kết nối <span>SQL Server</span> • Bảo mật Parameterized Query<br>
+        <small style="color:var(--muted)">Database: BanHang_ZorinLab | Engine: mssql + Django</small>
+    </footer>
+</div>
+</body>
+</html>

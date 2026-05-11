@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Bán Hàng</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0f172a;--surface:#1e293b;--primary:#8b5cf6;--primary-h:#7c3aed;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--danger:#ef4444;--success:#34d399}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
+
+        nav{padding:.8rem 2rem;background:var(--surface);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+        nav h1{font-size:1.3rem;background:linear-gradient(to right,#a78bfa,#c084fc);-webkit-background-clip:text;color:transparent}
+        .nav-links{display:flex;gap:1.2rem;align-items:center}
+        .nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;padding-bottom:3px;border-bottom:2px solid transparent;transition:.2s}
+        .nav-links a:hover,.nav-links a.active{color:white;border-bottom-color:white}
+        .nav-links .sep{width:1px;height:18px;background:var(--border)}
+        .nav-links .user-badge{background:rgba(139,92,246,.2);padding:4px 12px;border-radius:20px;font-size:.85rem;color:#a78bfa}
+
+        .main{display:grid;grid-template-columns:1fr 420px;flex:1;overflow:hidden}
+        .left-panel,.right-panel{padding:1.5rem;overflow-y:auto}
+        .right-panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column}
+
+        /* SEARCH */
+        .search-wrap{position:relative;margin-bottom:1.2rem}
+        .search-wrap input{width:100%;padding:.75rem 1rem .75rem 2.5rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.95rem;outline:none}
+        .search-wrap input:focus{border-color:var(--primary)}
+        .search-wrap .icon{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+        .dropdown{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:0 0 8px 8px;max-height:250px;overflow-y:auto;z-index:50;display:none}
+        .dropdown.show{display:block}
+        .dropdown-item{padding:.7rem 1rem;cursor:pointer;display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.03);transition:.15s}
+        .dropdown-item:hover{background:rgba(139,92,246,.15)}
+        .dropdown-item .stock{font-size:.8rem;color:var(--muted)}
+
+        /* PRODUCT GRID */
+        .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem}
+        .product-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:1rem;cursor:pointer;transition:.2s}
+        .product-card:hover{border-color:var(--primary);background:rgba(139,92,246,.1);transform:translateY(-2px)}
+        .p-name{font-weight:600;margin-bottom:.3rem;font-size:.95rem}
+        .p-stock{font-size:.8rem;color:var(--muted)}
+
+        /* RIGHT PANEL */
+        .section-title{font-size:1rem;font-weight:600;color:#cbd5e1;margin-bottom:.8rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+        .form-group{margin-bottom:.8rem}
+        label{display:block;margin-bottom:.3rem;font-size:.8rem;color:var(--muted);font-weight:600}
+        input,select{width:100%;padding:.6rem .8rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;font-size:.9rem}
+        input:focus,select:focus{border-color:var(--primary)}
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+        .help-text{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+
+        /* KH */
+        .kh-search{display:flex;gap:.5rem;margin-bottom:.8rem}
+        .kh-search input{flex:1}
+        .kh-search button{padding:0 1rem;border:none;border-radius:6px;background:var(--primary);color:white;cursor:pointer;font-weight:600;font-size:.85rem;white-space:nowrap}
+        .kh-result{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2);border-radius:6px;padding:.5rem .8rem;margin-bottom:.6rem;font-size:.85rem;display:none}
+        .kh-result.show{display:block}
+        .kh-result .kh-name{color:var(--success);font-weight:700}
+
+        /* CART */
+        .cart-items{flex:1;overflow-y:auto;margin:.5rem 0}
+        .cart-item{display:flex;align-items:center;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.05)}
+        .cart-item-info{flex:1}
+        .cart-item-name{font-weight:600;font-size:.9rem}
+        .cart-item-sub{font-size:.75rem;color:var(--muted)}
+        .cart-qty input{width:55px;padding:.3rem;text-align:center;font-size:.85rem}
+        .cart-price input{width:80px;text-align:right;font-size:.85rem}
+        .btn-x{background:none;border:none;color:var(--danger);cursor:pointer;font-size:1.2rem;margin-left:.5rem}
+
+        .total-row{display:flex;justify-content:space-between;padding:.5rem 0;font-size:1rem;font-weight:700;border-top:1px solid var(--border);margin-top:.5rem}
+        .total-row .total-val{color:var(--success);font-size:1.2rem}
+        .btn-submit{width:100%;padding:.9rem;border:none;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--primary-h));color:white;font-weight:700;font-size:1.05rem;cursor:pointer;transition:.2s;margin-top:.8rem}
+        .btn-submit:hover{opacity:.9;transform:translateY(-2px);box-shadow:0 6px 18px rgba(139,92,246,.4)}
+
+        .error-box{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;padding:.6rem .8rem;border-radius:6px;margin-bottom:1rem;font-size:.85rem}
+        .empty-msg{color:var(--muted);text-align:center;padding:2rem 0;font-size:.9rem}
+        .btn-toggle{background:none;border:1px dashed var(--border);color:var(--muted);padding:.4rem .8rem;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:600;width:100%;transition:.2s;margin-top:.5rem}
+        .new-kh-box{margin-top:.6rem;background:rgba(56,189,248,.05);border:1px solid rgba(56,189,248,.15);border-radius:8px;padding:.8rem;display:none}
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>🛒 ZorinLab POS</h1>
+    <div class="nav-links">
+        <a href="/pos/" class="active">Bán Hàng</a>
+        <a href="/lich-su/">Lịch Sử</a>
+        <a href="/xuat-hoa-don/">Xuất HĐ</a>
+        <a href="/truy-van/">Truy Vấn</a>
+        <a href="/thong-ke/">Thống Kê</a>
+        <div class="sep"></div>
+        <span class="user-badge">👤 {{ request.user.username }}</span>
+        <a href="/logout/" style="color:#fca5a5">Đăng xuất</a>
+    </div>
+</nav>
+
+<form method="POST" action="/pos/" id="pos-form" class="main">
+{% csrf_token %}
+<input type="hidden" name="CartJson" id="cart-json-input">
+
+<!-- ========== BÊN TRÁI: Sản phẩm ========== -->
+<div class="left-panel">
+    <div class="search-wrap">
+        <span class="icon">🔍</span>
+        <input type="text" id="sp-search" placeholder="Tìm sản phẩm theo tên..." autocomplete="off">
+        <div class="dropdown" id="sp-dropdown"></div>
+    </div>
+    <div class="product-grid">
+        {% for sp in sanphams %}
+        <div class="product-card" onclick="addToCart({{ sp.sanphamid }},'{{ sp.tensanpham|escapejs }}','{{ sp.donvitinh }}',{{ sp.tonkho }},{{ sp.giabanhientai|default_if_none:0 }})">
+            <div class="p-name">{{ sp.tensanpham }}</div>
+            <div style="color:var(--success);font-weight:700;margin-bottom:.3rem">{{ sp.giabanhientai|floatformat:0|default:"Chưa có giá" }} đ</div>
+            <div class="p-stock">Kho: {{ sp.tonkho }} {{ sp.donvitinh }}</div>
+        </div>
+        {% empty %}
+        <div class="empty-msg" style="grid-column:1/-1">Chưa có sản phẩm.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ========== BÊN PHẢI: Đơn hàng ========== -->
+<div class="right-panel">
+    {% if error %}
+    <div class="error-box">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <!-- KHÁCH HÀNG -->
+    <div class="section-title">👤 Khách Hàng</div>
+    <div class="kh-search">
+        <input type="text" id="kh-sdt-search" placeholder="Nhập SĐT tìm KH...">
+        <button type="button" onclick="searchKhach()">Tìm</button>
+    </div>
+    <div class="kh-result" id="kh-result">
+        ✅ <span class="kh-name" id="kh-name-display"></span>
+    </div>
+    <div class="form-group">
+        <label>Chọn Khách Hàng</label>
+        <select name="KhachHangId" id="sel-khachhang" required>
+            <option value="">-- Chọn khách hàng --</option>
+            {% for kh in khachhangs %}
+            <option value="{{ kh.khachhangid }}">{{ kh.tenkhachhang }} ({{ kh.sodienthoai }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="button" class="btn-toggle" onclick="document.getElementById('new-kh-box').style.display=document.getElementById('new-kh-box').style.display==='none'?'block':'none'">
+        ＋ Thêm khách hàng mới
+    </button>
+    <div class="new-kh-box" id="new-kh-box">
+        <div class="form-group"><label>Tên *</label><input type="text" id="new-kh-ten" placeholder="Nguyễn Văn A"></div>
+        <div class="grid-2">
+            <div class="form-group"><label>SĐT *</label><input type="text" id="new-kh-sdt" placeholder="090..."></div>
+            <div class="form-group"><label>Email</label><input type="email" id="new-kh-email" placeholder="(tùy chọn)"></div>
+        </div>
+        <div class="form-group"><label>📍 Địa chỉ</label><input type="text" id="new-kh-diachi" placeholder="123 Đường A, Quận 1 (tùy chọn)"></div>
+        <button type="button" onclick="themKhachHang()" style="background:#0ea5e9;color:white;border:none;padding:.5rem 1rem;border-radius:6px;font-weight:700;cursor:pointer;font-size:.85rem">💾 Lưu KH</button>
+        <div id="new-kh-msg" style="margin-top:.4rem;font-size:.8rem;display:none"></div>
+    </div>
+
+    <!-- THU NGÂN -->
+    <div class="section-title" style="margin-top:1rem">⚙️ Thu Ngân</div>
+    <div class="form-group">
+        <select name="NhanVienId" required>
+            <option value="">-- Chọn nhân viên --</option>
+            {% for nv in nhanviens %}
+            <option value="{{ nv.nhanvienid }}">{{ nv.tennhanvien }} ({{ nv.chucvu }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="grid-2">
+        <div class="form-group"><label>Giảm giá (VNĐ)</label><input type="number" name="GiamGiaHoaDon" value="0" min="0" id="inp-discount" oninput="renderCart()"></div>
+        <div class="form-group"><label>VAT (%)</label><input type="number" name="ThueSuatVAT" value="0" min="0" max="100" id="inp-vat" oninput="renderCart()"></div>
+    </div>
+
+    <!-- GIỎ HÀNG -->
+    <div class="section-title" style="margin-top:.8rem">🛒 Giỏ Hàng</div>
+    <div class="cart-items" id="cart-items">
+        <div class="empty-msg">Bấm vào sản phẩm hoặc tìm kiếm để thêm</div>
+    </div>
+
+    <div class="total-row">
+        <span>TỔNG:</span>
+        <span class="total-val" id="total-display">0 đ</span>
+    </div>
+
+    <button type="button" class="btn-submit" onclick="submitOrder()">✅ LƯU & XUẤT HÓA ĐƠN</button>
+</div>
+</form>
+
+<script>
+let cart = {};
+
+// ===================== TÌM SẢN PHẨM (AJAX) =====================
+const spInput = document.getElementById('sp-search');
+const spDropdown = document.getElementById('sp-dropdown');
+let debounceTimer;
+
+spInput.addEventListener('input', function() {
+    clearTimeout(debounceTimer);
+    const q = this.value.trim();
+    if (q.length < 1) { spDropdown.classList.remove('show'); return; }
+    
+    debounceTimer = setTimeout(() => {
+        fetch(`/api/tim-sanpham/?q=${encodeURIComponent(q)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.results.length === 0) {
+                    spDropdown.innerHTML = '<div style="padding:.7rem 1rem;color:var(--muted)">Không tìm thấy</div>';
+                } else {
+                    spDropdown.innerHTML = data.results.map(sp => `
+                        <div class="dropdown-item" onclick="addToCart(${sp.SanPhamId},'${sp.TenSanPham.replace(/'/g,"\\'")}','${sp.DonViTinh}',${sp.TonKho},${sp.GiaBan})">
+                            <span>${sp.TenSanPham} <small style='color:var(--success)'>${sp.GiaBan.toLocaleString('vi-VN')} đ</small></span>
+                            <span class="stock">Kho: ${sp.TonKho}</span>
+                        </div>
+                    `).join('');
+                }
+                spDropdown.classList.add('show');
+            });
+    }, 300);
+});
+document.addEventListener('click', e => {
+    if (!spInput.contains(e.target) && !spDropdown.contains(e.target)) spDropdown.classList.remove('show');
+});
+
+// ===================== GIỎ HÀNG =====================
+function addToCart(id, name, unit, stock, price) {
+    spDropdown.classList.remove('show');
+    spInput.value = '';
+    if (cart[id]) { cart[id].qty += 1; }
+    else { cart[id] = { name, unit, stock, qty: 1, price: price || 0 }; }
+    renderCart();
+}
+
+function updateQty(id, qty) {
+    qty = parseInt(qty);
+    if (qty <= 0) delete cart[id]; else cart[id].qty = qty;
+    renderCart();
+}
+
+function updatePrice(id, price) {
+    cart[id].price = parseFloat(price) || 0;
+    renderCart();
+}
+
+function renderCart() {
+    const el = document.getElementById('cart-items');
+    const keys = Object.keys(cart);
+    if (keys.length === 0) {
+        el.innerHTML = '<div class="empty-msg">Bấm vào sản phẩm hoặc tìm kiếm để thêm</div>';
+        document.getElementById('total-display').textContent = '0 đ';
+        return;
+    }
+    let html = '', total = 0;
+    keys.forEach(id => {
+        const item = cart[id];
+        total += item.qty * item.price;
+        html += `
+        <div class="cart-item">
+            <div class="cart-item-info">
+                <div class="cart-item-name">${item.name}</div>
+                <div class="cart-item-sub">${item.unit} • Kho: ${item.stock}</div>
+            </div>
+            <div class="cart-qty"><input type="number" value="${item.qty}" min="1" onchange="updateQty(${id},this.value)"></div>
+            <div class="cart-price"><input type="number" value="${item.price}" min="0" onchange="updatePrice(${id},this.value)"></div>
+            <button type="button" class="btn-x" onclick="updateQty(${id},0)">×</button>
+        </div>`;
+    });
+    el.innerHTML = html;
+    const discount = parseFloat(document.getElementById('inp-discount').value) || 0;
+    const vat = parseFloat(document.getElementById('inp-vat').value) || 0;
+    const grand = total + (total * vat / 100) - discount;
+    document.getElementById('total-display').textContent = Math.max(grand, 0).toLocaleString('vi-VN') + ' đ';
+}
+
+// ===================== GỬI ĐƠN HÀNG =====================
+function submitOrder() {
+    const arr = [];
+    for (let id in cart) {
+        if (cart[id].price <= 0) { alert('Nhập Đơn Giá cho: ' + cart[id].name); return; }
+        arr.push({ SanPhamId: parseInt(id), SoLuong: cart[id].qty, DonGiaBan: cart[id].price });
+    }
+    if (arr.length === 0) { alert('Giỏ hàng trống!'); return; }
+    if (!document.getElementById('sel-khachhang').value) { alert('Chọn khách hàng!'); return; }
+    if (!document.querySelector('select[name="NhanVienId"]').value) { alert('Chọn thu ngân!'); return; }
+    document.getElementById('cart-json-input').value = JSON.stringify(arr);
+    document.getElementById('pos-form').submit();
+}
+
+// ===================== TÌM KHÁCH HÀNG =====================
+function searchKhach() {
+    const sdt = document.getElementById('kh-sdt-search').value.trim();
+    if (sdt.length < 3) { alert('Nhập ít nhất 3 ký tự SĐT'); return; }
+    fetch(`/api/tim-khachhang/?sdt=${encodeURIComponent(sdt)}`)
+        .then(r => r.json())
+        .then(data => {
+            const box = document.getElementById('kh-result');
+            if (data.found) {
+                document.getElementById('kh-name-display').textContent = data.TenKhachHang + ' (' + data.SoDienThoai + ')';
+                box.classList.add('show');
+                const sel = document.getElementById('sel-khachhang');
+                for (let opt of sel.options) { if (opt.value == data.KhachHangId) { opt.selected = true; break; } }
+            } else {
+                box.classList.remove('show');
+                alert('Không tìm thấy KH với SĐT: ' + sdt);
+            }
+        });
+}
+
+// ===================== THÊM KHÁCH HÀNG MỚI =====================
+function themKhachHang() {
+    const ten = document.getElementById('new-kh-ten').value.trim();
+    const sdt = document.getElementById('new-kh-sdt').value.trim();
+    const email = document.getElementById('new-kh-email').value.trim();
+    const diaChi = document.getElementById('new-kh-diachi').value.trim();
+    const msgBox = document.getElementById('new-kh-msg');
+    if (!ten || !sdt) { alert('Nhập Tên và SĐT!'); return; }
+
+    const fd = new FormData();
+    fd.append('TenKhachHang', ten);
+    fd.append('SoDienThoai', sdt);
+    fd.append('Email', email);
+    fd.append('DiaChi', diaChi);
+    fd.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+    fetch('/api/them-khachhang/', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            msgBox.style.display = 'block';
+            if (data.ok) {
+                const sel = document.getElementById('sel-khachhang');
+                const opt = new Option(data.TenKhachHang + ' (' + data.SoDienThoai + ')', data.KhachHangId);
+                sel.appendChild(opt); opt.selected = true;
+                document.getElementById('kh-name-display').textContent = data.TenKhachHang + ' (' + data.SoDienThoai + ')';
+                document.getElementById('kh-result').classList.add('show');
+                msgBox.innerHTML = data.existed
+                    ? '<span style="color:#fbbf24">⚠️ SĐT đã tồn tại — đã chọn KH</span>'
+                    : '<span style="color:var(--success)">✅ Thêm KH thành công!</span>';
+                document.getElementById('new-kh-ten').value = '';
+                document.getElementById('new-kh-sdt').value = '';
+                document.getElementById('new-kh-email').value = '';
+                document.getElementById('new-kh-diachi').value = '';
+            } else {
+                msgBox.innerHTML = '<span style="color:var(--danger)">❌ ' + data.error + '</span>';
+            }
+        });
+}
+</script>
+</body>
+</html>

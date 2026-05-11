@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hóa Đơn #{{ hoadon_id }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0f172a;--surface:#1e293b;--primary:#8b5cf6;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--success:#34d399}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg);color:var(--text);min-height:100vh;padding:2rem}
+        .invoice{max-width:700px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2.5rem;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+        .inv-header{text-align:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+        .inv-header h1{font-size:1.8rem;background:linear-gradient(135deg,#a78bfa,#38bdf8);-webkit-background-clip:text;color:transparent}
+        .inv-header .inv-id{color:var(--muted);margin-top:.5rem;font-size:1.1rem}
+        .inv-meta{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem}
+        .meta-item label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:.2rem}
+        .meta-item span{font-weight:600;font-size:1rem}
+        table{width:100%;border-collapse:collapse;margin-bottom:1.5rem}
+        th,td{padding:.8rem;text-align:left;border-bottom:1px solid var(--border)}
+        th{color:var(--muted);font-size:.85rem;font-weight:600}
+        .text-right{text-align:right}
+        .total-section{border-top:2px solid var(--border);padding-top:1rem}
+        .total-row{display:flex;justify-content:space-between;padding:.4rem 0;font-size:1rem}
+        .total-row.grand{font-size:1.3rem;font-weight:700;color:var(--success);padding-top:.8rem;border-top:1px solid var(--border);margin-top:.5rem}
+        .actions{display:flex;gap:1rem;margin-top:2rem;justify-content:center}
+        .actions a{padding:.7rem 1.5rem;border-radius:8px;text-decoration:none;font-weight:600;transition:.2s}
+        .actions .btn-primary{background:var(--primary);color:white}
+        .actions .btn-outline{border:1px solid var(--border);color:var(--muted)}
+        .actions a:hover{opacity:.85;transform:translateY(-2px)}
+        .badge-success{background:rgba(52,211,153,.15);color:var(--success);padding:.4rem 1rem;border-radius:20px;font-weight:600;display:inline-block;margin-top:.5rem}
+    </style>
+</head>
+<body>
+    <div class="invoice">
+        <div class="inv-header">
+            <h1>🧾 HÓA ĐƠN BÁN HÀNG</h1>
+            <div class="inv-id">Mã hóa đơn: #{{ hoadon_id }}</div>
+            <div class="badge-success">✅ Đã lưu thành công vào SQL Server</div>
+        </div>
+
+        {% if header %}
+        <div class="inv-meta">
+            <div class="meta-item">
+                <label>Khách hàng</label>
+                <span>{{ header.TenKhachHang }}</span>
+            </div>
+            <div class="meta-item">
+                <label>Số điện thoại</label>
+                <span>{{ header.SoDienThoai }}</span>
+            </div>
+            <div class="meta-item">
+                <label>Nhân viên bán</label>
+                <span>{{ header.TenNhanVien }}</span>
+            </div>
+            <div class="meta-item">
+                <label>Thời gian</label>
+                <span>{{ header.ThoiGianTao|date:"d/m/Y H:i" }}</span>
+            </div>
+        </div>
+        {% if dia_chi %}
+        <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.15);border-radius:8px;padding:.8rem 1rem;margin-bottom:1.5rem">
+            <span style="font-size:.8rem;color:var(--muted);display:block;margin-bottom:.2rem">📍 Địa chỉ giao hàng</span>
+            <span style="font-weight:600">{{ dia_chi }}</span>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th class="text-right">SL</th>
+                    <th class="text-right">Đơn giá</th>
+                    <th class="text-right">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in details %}
+                <tr>
+                    <td>{{ d.TenSanPham }}</td>
+                    <td class="text-right">{{ d.SoLuong }}</td>
+                    <td class="text-right">{{ d.DonGiaBan|floatformat:0 }} đ</td>
+                    <td class="text-right" style="font-weight:600">{{ d.ThanhTien|floatformat:0 }} đ</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align:center;color:var(--muted)">Không có chi tiết</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if header %}
+        <div class="total-section">
+            <div class="total-row">
+                <span>Giảm giá:</span>
+                <span>{{ header.GiamGiaHoaDon|floatformat:0 }} đ</span>
+            </div>
+            <div class="total-row">
+                <span>Thuế VAT:</span>
+                <span>{{ header.ThueSuatVAT }}%</span>
+            </div>
+            <div class="total-row grand">
+                <span>TỔNG THANH TOÁN:</span>
+                <span>{{ header.TongTienPhaiTra|floatformat:0 }} đ</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="actions">
+            <a href="/pos/" class="btn-primary">+ Tạo đơn mới</a>
+            <a href="/truy-van/" class="btn-outline">Xem danh sách đơn</a>
+            <a href="javascript:window.print()" class="btn-outline">🖨 In hóa đơn</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# ==============================================================
+# requirements.txt — BanHang POS (Django + SQL Server)
+# Python 3.10+
+# ==============================================================
+
+# ── Django Framework ──────────────────────────────────────────
+Django==5.2.1
+
+# ── SQL Server Backend ────────────────────────────────────────
+# Kết nối Django với Microsoft SQL Server
+django-mssql-backend==2.8.1
+
+# Trình điều khiển ODBC Python (gọi trực tiếp pyodbc để xác thực SQL Server Login)
+pyodbc==5.2.0
+
+# ── Tiện ích ──────────────────────────────────────────────────
+# Quản lý biến môi trường (khuyến nghị dùng thay vì hard-code credentials)
+python-dotenv==1.0.1

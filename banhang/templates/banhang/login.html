@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập | ZorinLab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#050a18;--surface:rgba(15,23,42,.8);--primary:#8b5cf6;--text:#f1f5f9;--muted:#64748b;--border:rgba(148,163,184,.1);--danger:#f87171;--success:#34d399}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;
+            background-image:radial-gradient(at 20% 30%,rgba(139,92,246,.12) 0,transparent 50%),radial-gradient(at 80% 70%,rgba(56,189,248,.08) 0,transparent 50%)}
+        .bg-grid{position:fixed;inset:0;z-index:0;
+            background-image:linear-gradient(rgba(148,163,184,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.03) 1px,transparent 1px);background-size:60px 60px}
+        .card{position:relative;z-index:1;background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:20px;padding:3rem;width:100%;max-width:440px;box-shadow:0 25px 60px rgba(0,0,0,.5)}
+        .logo{text-align:center;margin-bottom:2rem}
+        .logo-icon{width:48px;height:48px;background:linear-gradient(135deg,var(--primary),#38bdf8);border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;color:white;margin-bottom:.8rem}
+        .logo h1{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#c4b5fd,#7dd3fc);-webkit-background-clip:text;color:transparent}
+        .logo p{color:var(--muted);margin-top:.4rem;font-size:.9rem}
+        .form-group{margin-bottom:1.2rem}
+        label{display:block;margin-bottom:.4rem;font-size:.85rem;color:var(--muted);font-weight:600}
+        input{width:100%;padding:.85rem 1rem;border-radius:10px;border:1px solid var(--border);background:rgba(15,23,42,.6);color:var(--text);font-size:1rem;outline:none;transition:.2s}
+        input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(139,92,246,.15)}
+        .btn{width:100%;padding:1rem;border:none;border-radius:10px;background:linear-gradient(135deg,var(--primary),#7c3aed);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:.5rem}
+        .btn:hover{box-shadow:0 6px 25px rgba(139,92,246,.4);transform:translateY(-2px)}
+        .error{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);color:#fca5a5;padding:.7rem 1rem;border-radius:10px;margin-bottom:1rem;font-size:.9rem;text-align:center}
+        .footer{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border);text-align:center}
+        .footer p{font-size:.8rem;color:var(--muted)}
+        .footer span{color:var(--success)}
+        .footer a{color:var(--primary);text-decoration:none;font-weight:600}
+
+        /* TOGGLE SWITCH */
+        .mode-toggle{margin-bottom:1.5rem;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+        .mode-toggle .mode-header{padding:.6rem 1rem;font-size:.8rem;color:var(--muted);font-weight:600;background:rgba(0,0,0,.2)}
+        .mode-options{display:flex}
+        .mode-options label{flex:1;padding:.7rem;text-align:center;cursor:pointer;font-size:.85rem;font-weight:600;transition:.2s;margin:0;display:flex;align-items:center;justify-content:center;gap:.4rem}
+        .mode-options input[type=radio]{display:none}
+        .mode-options .opt-unsafe{background:rgba(248,113,113,.05);color:#fca5a5;border-right:1px solid var(--border)}
+        .mode-options .opt-safe{background:rgba(52,211,153,.05);color:#6ee7b7}
+        .mode-options input[type=radio]:checked + .opt-unsafe{background:rgba(248,113,113,.2);color:#f87171;font-weight:700}
+        .mode-options input[type=radio]:checked + .opt-safe{background:rgba(52,211,153,.2);color:#34d399;font-weight:700}
+        .mode-desc{padding:.6rem 1rem;font-size:.75rem;color:var(--muted);background:rgba(0,0,0,.15);line-height:1.5}
+        .mode-desc code{color:#a78bfa;font-size:.75rem}
+        .mode-desc.unsafe-desc{display:none}
+        .mode-desc.safe-desc{display:none}
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="card">
+        <div class="logo">
+            <div class="logo-icon">Z</div>
+            <h1>ZorinLab</h1>
+            <p>Đăng nhập vào Hệ thống</p>
+        </div>
+        
+        {% if error %}
+        <div class="error">⚠️ {{ error }}</div>
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            
+            <!-- CHẾ ĐỘ BẢO MẬT (toggle) -->
+            <div class="mode-toggle">
+                <div class="mode-header">🔬 Chế Độ Demo Bảo Mật</div>
+                <div class="mode-options">
+                    <label>
+                        <input type="radio" name="security_mode" value="unsafe" id="mode-unsafe" onchange="updateModeDesc()">
+                        <span class="opt-unsafe">❌ Không bảo vệ</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="security_mode" value="safe" id="mode-safe" checked onchange="updateModeDesc()">
+                        <span class="opt-safe">✅ Có bảo vệ</span>
+                    </label>
+                </div>
+                <div class="mode-desc unsafe-desc" id="unsafe-desc">
+                    ⚠️ <strong>NỐI CHUỖI TRỰC TIẾP</strong> — Dùng f-string nối username/password vào SQL.<br>
+                    <code>WHERE Username = N'{username}'</code><br>
+                    → Có thể bị tấn công SQL Injection!
+                </div>
+                <div class="mode-desc safe-desc" id="safe-desc">
+                    🛡️ <strong>PARAMETERIZED QUERY</strong> — Dùng %s truyền tham số an toàn.<br>
+                    <code>WHERE Username = %s → pyodbc tự escape</code><br>
+                    → Chống SQL Injection hoàn toàn!
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Tên đăng nhập</label>
+                <input type="text" name="username" placeholder="VD: admin, nhanvien1..." required autofocus>
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu</label>
+                <input type="password" name="password" placeholder="Nhập mật khẩu..." required>
+            </div>
+            <button type="submit" class="btn">Đăng Nhập →</button>
+        </form>
+        
+        <div class="footer">
+            <p>Kết nối <span>SQL Server</span> • DB: <span>BanHang_ZorinLab</span></p>
+            <a href="/">← Quay về trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+    function updateModeDesc() {
+        const isUnsafe = document.getElementById('mode-unsafe').checked;
+        document.getElementById('unsafe-desc').style.display = isUnsafe ? 'block' : 'none';
+        document.getElementById('safe-desc').style.display = isUnsafe ? 'none' : 'block';
+    }
+    updateModeDesc();
+    </script>
+</body>
+</html>

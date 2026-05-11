@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thống Kê Bán Hàng</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0f172a;--surface:#1e293b;--primary:#8b5cf6;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--success:#34d399}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg);color:var(--text);min-height:100vh}
+        nav{padding:.8rem 2rem;background:var(--surface);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+        nav h1{font-size:1.3rem;background:linear-gradient(to right,#a78bfa,#c084fc);-webkit-background-clip:text;color:transparent}
+        .nav-links{display:flex;gap:1.2rem;align-items:center}
+        .nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;padding-bottom:3px;border-bottom:2px solid transparent;transition:.2s}
+        .nav-links a:hover,.nav-links a.active{color:white;border-bottom-color:white}
+        .nav-links .sep{width:1px;height:18px;background:var(--border)}
+        .container{max-width:900px;margin:2rem auto;padding:0 1rem}
+        .filter-box{background:var(--surface);padding:1.2rem;border-radius:12px;margin-bottom:2rem;border:1px solid var(--border);display:flex;gap:.8rem;align-items:end;flex-wrap:wrap}
+        .form-group{margin:0}
+        label{display:block;margin-bottom:.3rem;font-size:.8rem;color:var(--muted);font-weight:600}
+        input,select{padding:.6rem .8rem;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;font-size:.9rem}
+        input:focus,select:focus{border-color:var(--primary)}
+        .btn{background:linear-gradient(135deg,var(--primary),#7c3aed);color:white;border:none;padding:.65rem 1.5rem;border-radius:6px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap;height:38px}
+        .btn:hover{opacity:.9}
+
+        /* CHART BAR */
+        .chart{margin-top:1.5rem}
+        .chart-row{display:flex;align-items:center;margin-bottom:.6rem;gap:1rem}
+        .chart-label{width:200px;font-size:.9rem;font-weight:600;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .chart-bar-wrap{flex:1;background:rgba(255,255,255,.05);border-radius:4px;height:32px;position:relative;overflow:hidden}
+        .chart-bar{height:100%;border-radius:4px;background:linear-gradient(135deg,var(--primary),#a78bfa);transition:width .6s ease;display:flex;align-items:center;padding-left:.8rem;font-size:.8rem;font-weight:700;min-width:40px}
+
+        table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;border:1px solid var(--border);margin-top:1.5rem}
+        th,td{padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+        th{background:rgba(0,0,0,.2);color:var(--muted);font-weight:600;font-size:.85rem}
+        tr:hover{background:rgba(255,255,255,.02)}
+        .text-right{text-align:right}
+
+        .tab-group{display:flex;gap:.5rem;margin-bottom:1.5rem}
+        .tab{padding:.5rem 1.2rem;border-radius:6px;background:rgba(255,255,255,.05);color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;transition:.2s}
+        .tab:hover{background:rgba(255,255,255,.1);color:white}
+        .tab.active{background:var(--primary);color:white}
+    </style>
+</head>
+<body>
+<nav>
+    <h1>🛒 PremiumShop</h1>
+    <div class="nav-links">
+        <a href="/pos/">Bán Hàng</a>
+        <a href="/lich-su/">Lịch Sử</a>
+        <a href="/truy-van/">Truy Vấn</a>
+        <a href="/thong-ke/" class="active">Thống Kê</a>
+        <div class="sep"></div>
+        <a href="/logout/" style="color:#fca5a5">Đăng xuất</a>
+    </div>
+</nav>
+
+<div class="container">
+    <form class="filter-box" method="GET">
+        <div class="form-group">
+            <label>Từ ngày</label>
+            <input type="date" name="TuNgay" value="{{ tu_ngay }}">
+        </div>
+        <div class="form-group">
+            <label>Đến ngày</label>
+            <input type="date" name="DenNgay" value="{{ den_ngay }}">
+        </div>
+        <div class="form-group">
+            <label>Kiểu thống kê</label>
+            <select name="kieu">
+                <option value="SOLUONG" {% if kieu == 'SOLUONG' %}selected{% endif %}>Theo Số Lượng</option>
+                <option value="GIATIEN" {% if kieu == 'GIATIEN' %}selected{% endif %}>Theo Doanh Thu</option>
+            </select>
+        </div>
+        <button type="submit" class="btn">📊 Thống kê</button>
+    </form>
+
+    {% if results %}
+    <div class="tab-group">
+        <span class="tab active">{{ kieu }}</span>
+    </div>
+    
+    <!-- BIỂU ĐỒ THANH -->
+    <div class="chart">
+        {% for row in results %}
+        <div class="chart-row">
+            <div class="chart-label">{{ row.TenSanPham }}</div>
+            <div class="chart-bar-wrap">
+                {% if kieu == 'SOLUONG' %}
+                <div class="chart-bar" style="width:{{ row.TongSoLuong|floatformat:0 }}%;">{{ row.TongSoLuong }}</div>
+                {% else %}
+                <div class="chart-bar" id="bar-{{ forloop.counter }}">{{ row.TongDoanhThu|floatformat:0 }} đ</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- BẢNG DỮ LIỆU -->
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Sản phẩm</th>
+                {% if kieu == 'SOLUONG' %}
+                <th class="text-right">Tổng SL bán</th>
+                {% else %}
+                <th class="text-right">Tổng Doanh Thu</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in results %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td style="font-weight:600">{{ row.TenSanPham }}</td>
+                {% if kieu == 'SOLUONG' %}
+                <td class="text-right" style="color:var(--success);font-weight:700">{{ row.TongSoLuong }}</td>
+                {% else %}
+                <td class="text-right" style="color:var(--success);font-weight:700">{{ row.TongDoanhThu|floatformat:0 }} đ</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;color:var(--muted);padding:4rem 0">
+        <p style="font-size:1.2rem;margin-bottom:.5rem">📊</p>
+        <p>Chọn khoảng thời gian và kiểu thống kê, sau đó bấm <strong>Thống kê</strong></p>
+    </div>
+    {% endif %}
+</div>
+
+{% if results and kieu == 'GIATIEN' %}
+<script>
+// Tính width tương đối cho biểu đồ doanh thu
+const values = [{% for row in results %}{{ row.TongDoanhThu }},{% endfor %}];
+const maxVal = Math.max(...values);
+values.forEach((v, i) => {
+    const bar = document.getElementById('bar-' + (i+1));
+    if (bar) bar.style.width = Math.max((v / maxVal) * 100, 5) + '%';
+});
+</script>
+{% endif %}
+</body>
+</html>
